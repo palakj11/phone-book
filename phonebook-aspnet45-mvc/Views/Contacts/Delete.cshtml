@@ -1,0 +1,35 @@
+@model PhonebookApp.Models.Contact
+@{
+    ViewBag.Title = "Delete contact";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Delete contact</h1>
+        <p class="muted">This action cannot be undone.</p>
+    </div>
+</div>
+
+<div class="card danger-card">
+    <p class="warning-text">Are you sure you want to delete <strong>@Model.Name</strong> (@Model.PhoneNumber)?</p>
+
+    <dl class="detail-list compact">
+        <div class="detail-row">
+            <dt>Email</dt>
+            <dd>@(string.IsNullOrWhiteSpace(Model.Email) ? "Not provided" : Model.Email)</dd>
+        </div>
+        <div class="detail-row">
+            <dt>Address</dt>
+            <dd>@(string.IsNullOrWhiteSpace(Model.Address) ? "Not provided" : Model.Address)</dd>
+        </div>
+    </dl>
+
+    @using (Html.BeginForm("Delete", "Contacts", new { id = Model.Id }, FormMethod.Post, new { @class = "delete-confirm-form" }))
+    {
+        @Html.AntiForgeryToken()
+        <div class="form-actions">
+            <button type="submit" class="btn btn-danger">Delete contact</button>
+            <a class="btn btn-secondary" href="@Url.Action("Index")">Cancel</a>
+        </div>
+    }
+</div>

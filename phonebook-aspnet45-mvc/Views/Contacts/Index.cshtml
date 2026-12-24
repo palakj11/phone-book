@@ -1,0 +1,189 @@
+@model PhonebookApp.Models.PagedResult<PhonebookApp.Models.Contact>
+@{
+    ViewBag.Title = "Contacts";
+    string search = ViewBag.Search as string ?? string.Empty;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Contacts</h1>
+        <p class="muted">Manage your phonebook. Showing @Model.StartRecord-@Model.EndRecord of @Model.TotalCount contact(s).</p>
+    </div>
+    <div class="page-header-actions">
+        <a class="btn btn-primary" href="@Url.Action("Create")">+ Add contact</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="toolbar">
+        @using (Html.BeginForm("Index", "Contacts", FormMethod.Get, new { @class = "search-form", role = "search" }))
+        {
+            <label class="sr-only" for="search">Search contacts</label>
+            <input type="text" id="search" name="search" value="@search" class="form-control search-input" placeholder="Search by name, phone, or email..." maxlength="255" />
+            <input type="hidden" name="pageSize" value="@Model.PageSize" />
+            <button type="submit" class="btn btn-secondary">Search</button>
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                <a class="btn btn-link" href="@Url.Action("Index", new { pageSize = Model.PageSize })">Clear</a>
+            }
+        }
+        <div class="toolbar-meta">
+            <span class="muted">Page @Model.CurrentPage of @Model.TotalPages</span>
+        </div>
+    </div>
+
+    @if (Model.Items == null || Model.Items.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-icon">&#128214;</div>
+            <h2>No contacts found</h2>
+            @if (!string.IsNullOrWhiteSpace(search))
+            {
+                <p>No contacts match "<strong>@search</strong>". Try a different search.</p>
+                <p><a class="btn btn-secondary" href="@Url.Action("Index")">View all contacts</a></p>
+            }
+            else
+            {
+                <p>Your phonebook is empty. Add your first contact to get started.</p>
+                <p><a class="btn btn-primary" href="@Url.Action("Create")">Add a contact</a></p>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table contacts-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Phone number</th>
+                        <th>Email</th>
+                        <th>Address</th>
+                        <th class="col-actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var contact in Model.Items)
+                    {
+                        <tr data-contact-id="@contact.Id">
+                            <td class="cell-name">
+                                <a href="@Url.Action("Details", new { id = contact.Id })">@contact.Name</a>
+                            </td>
+                            <td>@contact.PhoneNumber</td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(contact.Email))
+                                {
+                                    <a href="mailto:@contact.Email">@contact.Email</a>
+                                }
+                                else
+                                {
+                                    <span class="muted">—</span>
+                                }
+                            </td>
+                            <td class="cell-address">
+                                @if (!string.IsNullOrWhiteSpace(contact.Address))
+                                {
+                                    @contact.Address
+                                }
+                                else
+                                {
+                                    <span class="muted">—</span>
+                                }
+                            </td>
+                            <td class="col-actions">
+                                <a class="btn btn-sm btn-secondary" href="@Url.Action("Details", new { id = contact.Id })">View</a>
+                                <a class="btn btn-sm btn-secondary" href="@Url.Action("Edit", new { id = contact.Id })">Edit</a>
+                                @using (Html.BeginForm("Delete", "Contacts", new { id = contact.Id }, FormMethod.Post, new { @class = "inline-form delete-contact-form", data_contact_name = contact.Name }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-danger js-delete-contact">Delete</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <nav class="pagination-bar" aria-label="Contacts pagination">
+            <div class="pagination-summary muted">
+                Showing @Model.StartRecord-@Model.EndRecord of @Model.TotalCount
+            </div>
+            <ul class="pagination">
+                @{
+                    var prevDisabled = !Model.HasPreviousPage ? "disabled" : "";
+                    var nextDisabled = !Model.HasNextPage ? "disabled" : "";
+                    int prevPage = Model.HasPreviousPage ? Model.CurrentPage - 1 : 1;
+                    int nextPage = Model.HasNextPage ? Model.CurrentPage + 1 : Model.TotalPages;
+
+                    int windowStart = Model.CurrentPage - 2;
+                    int windowEnd = Model.CurrentPage + 2;
+                    if (windowStart < 1) { windowStart = 1; }
+                    if (windowEnd > Model.TotalPages) { windowEnd = Model.TotalPages; }
+                }
+
+                <li class="page-item @prevDisabled">
+                    @if (Model.HasPreviousPage)
+                    {
+                        <a class="page-link" href="@Url.Action("Index", new { page = 1, pageSize = Model.PageSize, search = search })" aria-label="First page">&laquo;</a>
+                    }
+                    else
+                    {
+                        <span class="page-link" aria-hidden="true">&laquo;</span>
+                    }
+                </li>
+                <li class="page-item @prevDisabled">
+                    @if (Model.HasPreviousPage)
+                    {
+                        <a class="page-link" href="@Url.Action("Index", new { page = prevPage, pageSize = Model.PageSize, search = search })" aria-label="Previous page">&lsaquo;</a>
+                    }
+                    else
+                    {
+                        <span class="page-link" aria-hidden="true">&lsaquo;</span>
+                    }
+                </li>
+
+                @for (int i = windowStart; i <= windowEnd; i++)
+                {
+                    var active = i == Model.CurrentPage ? "active" : "";
+                    <li class="page-item @active">
+                        @if (i == Model.CurrentPage)
+                        {
+                            <span class="page-link" aria-current="page">@i</span>
+                        }
+                        else
+                        {
+                            <a class="page-link" href="@Url.Action("Index", new { page = i, pageSize = Model.PageSize, search = search })">@i</a>
+                        }
+                    </li>
+                }
+
+                <li class="page-item @nextDisabled">
+                    @if (Model.HasNextPage)
+                    {
+                        <a class="page-link" href="@Url.Action("Index", new { page = nextPage, pageSize = Model.PageSize, search = search })" aria-label="Next page">&rsaquo;</a>
+                    }
+                    else
+                    {
+                        <span class="page-link" aria-hidden="true">&rsaquo;</span>
+                    }
+                </li>
+                <li class="page-item @nextDisabled">
+                    @if (Model.HasNextPage)
+                    {
+                        <a class="page-link" href="@Url.Action("Index", new { page = Model.TotalPages, pageSize = Model.PageSize, search = search })" aria-label="Last page">&raquo;</a>
+                    }
+                    else
+                    {
+                        <span class="page-link" aria-hidden="true">&raquo;</span>
+                    }
+                </li>
+            </ul>
+        </nav>
+    }
+</div>
+
+@using (Html.BeginForm(null, null, FormMethod.Post, new { id = "antiForgeryTokenForm", @class = "hidden" }))
+{
+    @Html.AntiForgeryToken()
+}

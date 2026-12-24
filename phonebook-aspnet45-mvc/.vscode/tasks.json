@@ -1,0 +1,91 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "nuget-restore",
+      "type": "shell",
+      "command": "nuget",
+      "args": [
+        "restore",
+        "PhonebookApp.csproj",
+        "-PackagesDirectory",
+        "packages"
+      ],
+      "windows": {
+        "command": "nuget.exe"
+      },
+      "problemMatcher": [],
+      "group": "build",
+      "detail": "Restore NuGet packages referenced by packages.config"
+    },
+    {
+      "label": "build",
+      "type": "shell",
+      "command": "msbuild",
+      "args": [
+        "PhonebookApp.csproj",
+        "/t:Build",
+        "/p:Configuration=Debug",
+        "/p:Platform=AnyCPU"
+      ],
+      "windows": {
+        "command": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\MSBuild.exe"
+      },
+      "problemMatcher": "$msCompile",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "detail": "Build the ASP.NET MVC project with MSBuild"
+    },
+    {
+      "label": "clean",
+      "type": "shell",
+      "command": "msbuild",
+      "args": [
+        "PhonebookApp.csproj",
+        "/t:Clean",
+        "/p:Configuration=Debug"
+      ],
+      "windows": {
+        "command": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\MSBuild.exe"
+      },
+      "problemMatcher": "$msCompile",
+      "detail": "Clean build outputs"
+    },
+    {
+      "label": "build-and-run-iisexpress",
+      "dependsOn": [
+        "build"
+      ],
+      "dependsOrder": "sequence",
+      "type": "shell",
+      "command": "iisexpress",
+      "args": [
+        "/path:${workspaceFolder}",
+        "/port:51123"
+      ],
+      "windows": {
+        "command": "C:\\Program Files\\IIS Express\\iisexpress.exe"
+      },
+      "problemMatcher": [],
+      "isBackground": true,
+      "detail": "Build then host the app with IIS Express on http://localhost:51123"
+    },
+    {
+      "label": "stop-iisexpress",
+      "type": "shell",
+      "command": "taskkill",
+      "args": [
+        "/IM",
+        "iisexpress.exe",
+        "/F"
+      ],
+      "windows": {
+        "command": "taskkill"
+      },
+      "problemMatcher": [],
+      "detail": "Stop IIS Express (Windows)"
+    }
+  ]
+}

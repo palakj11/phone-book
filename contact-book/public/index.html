@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact Book</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <p class="eyebrow">Personal Organizer</p>
+      <h1>Contact Book</h1>
+      <p class="subtitle">Log in to manage your personal contacts securely.</p>
+    </header>
+
+    <!-- Auth Section (shown when logged out) -->
+    <section id="auth-section" class="card auth-card">
+      <div class="auth-tabs">
+        <button type="button" class="tab-btn active" data-tab="login">Login</button>
+        <button type="button" class="tab-btn" data-tab="register">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="auth-form" novalidate>
+        <h2>Welcome back</h2>
+        <p class="auth-hint">Demo account: <code>demo@example.com</code> / <code>password123</code></p>
+        <div class="field">
+          <label for="login-email">Email</label>
+          <input type="email" id="login-email" name="email" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" name="password" placeholder="Your password" required />
+        </div>
+        <p id="login-message" class="form-message" role="status" aria-live="polite"></p>
+        <button type="submit" class="btn btn-primary">Log In</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="auth-form hidden" novalidate>
+        <h2>Create an account</h2>
+        <p class="auth-hint">Register to start saving your own contacts.</p>
+        <div class="field">
+          <label for="register-name">Name</label>
+          <input type="text" id="register-name" name="name" placeholder="Your name" required />
+        </div>
+        <div class="field">
+          <label for="register-email">Email</label>
+          <input type="email" id="register-email" name="email" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label for="register-password">Password</label>
+          <input type="password" id="register-password" name="password" placeholder="At least 6 characters" required />
+        </div>
+        <p id="register-message" class="form-message" role="status" aria-live="polite"></p>
+        <button type="submit" class="btn btn-primary">Create Account</button>
+      </form>
+    </section>
+
+    <!-- App Section (shown when logged in) -->
+    <section id="app-section" class="hidden">
+      <div class="user-bar card">
+        <div>
+          <p class="user-bar-label">Logged in as</p>
+          <p id="user-display" class="user-bar-name"></p>
+        </div>
+        <button id="logout-btn" type="button" class="btn btn-secondary">Log Out</button>
+      </div>
+
+      <main class="main">
+        <!-- Add Contact Form -->
+        <section class="card form-card">
+          <h2>Add a new contact</h2>
+          <form id="contact-form" novalidate>
+            <div class="field">
+              <label for="name">Name</label>
+              <input type="text" id="name" name="name" placeholder="Jane Doe" required />
+            </div>
+            <div class="field">
+              <label for="email">Email</label>
+              <input type="email" id="email" name="email" placeholder="jane@example.com" required />
+            </div>
+            <div class="field">
+              <label for="phone">Phone Number</label>
+              <input type="tel" id="phone" name="phone" placeholder="+1 555 123 4567" required />
+            </div>
+            <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
+            <button type="submit" class="btn btn-primary">Add Contact</button>
+          </form>
+        </section>
+
+        <!-- Contacts List -->
+        <section class="card list-card">
+          <div class="list-header">
+            <h2>Contacts</h2>
+            <span id="contact-count" class="count-badge">0</span>
+          </div>
+          <div id="contacts-container" class="contacts-container">
+            <!-- Contacts are rendered here dynamically by script.js -->
+          </div>
+          <p id="empty-state" class="empty-state">No contacts yet. Add your first contact above.</p>
+        </section>
+      </main>
+    </section>
+
+    <footer class="footer">
+      <p>Built with Node.js, Express, and vanilla JavaScript.</p>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

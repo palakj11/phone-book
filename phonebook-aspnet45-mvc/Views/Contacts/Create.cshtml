@@ -1,0 +1,23 @@
+@model PhonebookApp.Models.Contact
+@{
+    ViewBag.Title = "Add contact";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Add contact</h1>
+        <p class="muted">Create a new phonebook entry.</p>
+    </div>
+</div>
+
+<div class="card form-card">
+    @using (Html.BeginForm("Create", "Contacts", FormMethod.Post, new { @class = "contact-form", autocomplete = "off" }))
+    {
+        @Html.Partial("_ContactForm", Model)
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save contact</button>
+            <a class="btn btn-secondary" href="@Url.Action("Index")">Cancel</a>
+        </div>
+    }
+</div>

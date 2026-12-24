@@ -1,0 +1,62 @@
+@model PhonebookApp.Models.Contact
+@{
+    ViewBag.Title = "Contact details";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@Model.Name</h1>
+        <p class="muted">Contact details</p>
+    </div>
+    <div class="page-header-actions">
+        <a class="btn btn-secondary" href="@Url.Action("Edit", new { id = Model.Id })">Edit</a>
+        <a class="btn btn-danger" href="@Url.Action("Delete", new { id = Model.Id })">Delete</a>
+    </div>
+</div>
+
+<div class="card detail-card">
+    <dl class="detail-list">
+        <div class="detail-row">
+            <dt>Name</dt>
+            <dd>@Model.Name</dd>
+        </div>
+        <div class="detail-row">
+            <dt>Phone number</dt>
+            <dd>@Model.PhoneNumber</dd>
+        </div>
+        <div class="detail-row">
+            <dt>Email</dt>
+            <dd>
+                @if (!string.IsNullOrWhiteSpace(Model.Email))
+                {
+                    <a href="mailto:@Model.Email">@Model.Email</a>
+                }
+                else
+                {
+                    <span class="muted">Not provided</span>
+                }
+            </dd>
+        </div>
+        <div class="detail-row">
+            <dt>Address</dt>
+            <dd>
+                @if (!string.IsNullOrWhiteSpace(Model.Address))
+                {
+                    @Model.Address
+                }
+                else
+                {
+                    <span class="muted">Not provided</span>
+                }
+            </dd>
+        </div>
+        <div class="detail-row">
+            <dt>Created at</dt>
+            <dd>@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
+        </div>
+    </dl>
+
+    <div class="form-actions">
+        <a class="btn btn-secondary" href="@Url.Action("Index")">Back to list</a>
+    </div>
+</div>

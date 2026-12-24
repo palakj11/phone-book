@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title - Phonebook</title>
+    @Styles.Render("~/Content/css")
+</head>
+<body>
+    <div class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="@Url.Action("Index", "Contacts")">
+                <span class="brand-mark">&#9742;</span>
+                <span class="brand-name">Phonebook</span>
+            </a>
+            <div class="header-tagline">ASP.NET 4.5 MVC &middot; ADO.NET &middot; SQL Server</div>
+        </div>
+    </div>
+
+    <div class="container page-body">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success" role="alert">@TempData["SuccessMessage"]</div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger" role="alert">@TempData["ErrorMessage"]</div>
+        }
+
+        @RenderBody()
+
+        <footer class="site-footer">
+            <p>&copy; @DateTime.Now.Year Phonebook Application &middot; Built with ASP.NET MVC, Razor, jQuery, and ADO.NET.</p>
+        </footer>
+    </div>
+
+    @Scripts.Render("~/bundles/jquery")
+    @Scripts.Render("~/bundles/jqueryval")
+    @Scripts.Render("~/bundles/site")
+    @RenderSection("scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Launch in Chrome (IIS Express)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:51123/",
+      "webRoot": "${workspaceFolder}",
+      "preLaunchTask": "build-and-run-iisexpress"
+    },
+    {
+      "name": "Launch in Edge (IIS Express)",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:51123/",
+      "webRoot": "${workspaceFolder}",
+      "preLaunchTask": "build-and-run-iisexpress"
+    }
+  ]
+}

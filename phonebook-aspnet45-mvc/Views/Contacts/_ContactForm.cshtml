@@ -1,0 +1,29 @@
+@model PhonebookApp.Models.Contact
+
+@Html.AntiForgeryToken()
+@Html.ValidationSummary(true, "Please fix the errors below and try again.", new { @class = "validation-summary" })
+
+<div class="form-group">
+    @Html.LabelFor(m => m.Name, new { @class = "form-label" })
+    @Html.TextBoxFor(m => m.Name, new { @class = "form-control", maxlength = "255", placeholder = "e.g. Ada Lovelace", autocomplete = "name" })
+    @Html.ValidationMessageFor(m => m.Name, "", new { @class = "field-validation-message" })
+</div>
+
+<div class="form-group">
+    @Html.LabelFor(m => m.PhoneNumber, new { @class = "form-label" })
+    @Html.TextBoxFor(m => m.PhoneNumber, new { @class = "form-control", maxlength = "50", placeholder = "e.g. +1 555-0100", autocomplete = "tel" })
+    @Html.ValidationMessageFor(m => m.PhoneNumber, "", new { @class = "field-validation-message" })
+    <div class="field-hint">Must be unique. The value is checked as you leave the field.</div>
+</div>
+
+<div class="form-group">
+    @Html.LabelFor(m => m.Email, new { @class = "form-label" })
+    @Html.TextBoxFor(m => m.Email, new { @class = "form-control", maxlength = "255", placeholder = "name@example.com", type = "email", autocomplete = "email" })
+    @Html.ValidationMessageFor(m => m.Email, "", new { @class = "field-validation-message" })
+</div>
+
+<div class="form-group">
+    @Html.LabelFor(m => m.Address, new { @class = "form-label" })
+    @Html.TextAreaFor(m => m.Address, 4, 40, new { @class = "form-control", placeholder = "Street, city, state (optional)" })
+    @Html.ValidationMessageFor(m => m.Address, "", new { @class = "field-validation-message" })
+</div>

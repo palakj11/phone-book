@@ -1,0 +1,25 @@
+@model PhonebookApp.Models.Contact
+@{
+    ViewBag.Title = "Edit contact";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Edit contact</h1>
+        <p class="muted">Update details for <strong>@Model.Name</strong>.</p>
+    </div>
+</div>
+
+<div class="card form-card">
+    @using (Html.BeginForm("Edit", "Contacts", FormMethod.Post, new { @class = "contact-form", autocomplete = "off" }))
+    {
+        @Html.HiddenFor(m => m.Id)
+        @Html.HiddenFor(m => m.CreatedAt)
+        @Html.Partial("_ContactForm", Model)
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save changes</button>
+            <a class="btn btn-secondary" href="@Url.Action("Index")">Cancel</a>
+        </div>
+    }
+</div>
