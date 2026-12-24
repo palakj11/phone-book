@@ -1,6 +1,6 @@
 # Phone Book
 
-This repository contains three phonebook projects, each using a different tech stack.
+This repository contains four phonebook projects, each using a different tech stack.
 
 ## Projects
 
@@ -25,6 +25,13 @@ This repository contains three phonebook projects, each using a different tech s
 - **Frontend:** Razor views, Bootstrap-style CSS, jQuery (validation + async delete)
 - **Notable:** True DB-level pagination using `OFFSET` / `FETCH NEXT`
 
+### 4. `phonebook-dotnet8-vue-sqlserver/` — .NET 8 + Vue 3 Phonebook
+- **Runtime / API:** .NET 8, ASP.NET Core JSON controllers, Kestrel
+- **Data access:** ADO.NET (`Microsoft.Data.SqlClient`) + T-SQL stored procedures (no ORM)
+- **Database:** SQL Server Express (`PhonebookDb`), DB-level `OFFSET / FETCH NEXT` pagination
+- **Frontend:** Vue 3 + Vite SPA (`fetch`, client-side validation), built into `wwwroot`
+- **OOP design:** `Contact`, `PagedResult<T>`, `IContactRepository`, `ContactRepository`, `ContactsController`
+
 ## Getting started
 
 See each folder's README/docs for setup and run instructions:
@@ -32,3 +39,4 @@ See each folder's README/docs for setup and run instructions:
 - `phonebook-vue-fastapi-postgres/README.md`
 - `contact-book-node-express/README.md`
 - `phonebook-aspnet-mvc-sqlserver/docs/README.md`
+- `phonebook-dotnet8-vue-sqlserver/README.md` and `phonebook-dotnet8-vue-sqlserver/docs/SETUP.md`
