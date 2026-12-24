@@ -4,7 +4,7 @@ Thumbs.db
 .vscode/
 !.vscode/
 # keep project-level vscode config in aspnet folder
-!phonebook-aspnet45-mvc/.vscode/
+!phonebook-aspnet-mvc-sqlserver/.vscode/
 
 # Node
 node_modules/

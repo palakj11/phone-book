@@ -11,7 +11,7 @@ A simple full-stack Contact Book application built with **Node.js + Express** on
 ## Project Structure
 
 ```text
-contact-book/
+contact-book-node-express/
 ├── public/
 │   ├── index.html      # Frontend markup (auth UI + contact form/list)
 │   ├── style.css       # Styling
