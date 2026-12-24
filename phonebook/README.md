@@ -8,7 +8,7 @@ For code-oriented walkthroughs, see the [Phonebook knowledge bytes](docs/knowled
 ## 1. Project architecture
 
 ```text
-phonebook-app/
+phonebook/
 ├── backend/
 │   ├── app/
 │   │   ├── __init__.py
@@ -285,7 +285,7 @@ nginx then proxies `/api` to the backend inside Docker.
 ### 1. Start Docker Compose
 
 ```bash
-cd phonebook-app
+cd phonebook
 cp -n .env.example .env   # set POSTGRES_PASSWORD and JWT_SECRET_KEY first
 docker compose up --build -d
 docker compose ps         # db, backend and frontend should be Up (healthy)

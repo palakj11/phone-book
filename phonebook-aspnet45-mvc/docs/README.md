@@ -8,6 +8,7 @@ A classic monolithic phonebook app built with **ASP.NET 4.5 MVC (C# / Razor)**, 
 - **OOP layers**: Domain model (`Contact`), paged container (`PagedResult<T>`), repository contract (`IContactRepository`), ADO.NET implementation (`ContactRepository`)
 - **Razor views** for list/details/create/edit/delete with server-rendered pagination links
 - **SQL script** (`docs/PhonebookDatabase.sql`) creating the DB/table and page-aware stored procedures
+- **Knowledge bytes** (`docs/knowledge-bytes/`) with short concept notes for the project
 - **VS Code config** (`.vscode/tasks.json`, `.vscode/launch.json`) for MSBuild + IIS Express on Windows
 
 ## Project structure
