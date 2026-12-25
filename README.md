@@ -29,8 +29,9 @@ This repository contains four phonebook projects, each using a different tech st
 - **Runtime / API:** .NET 8, ASP.NET Core JSON controllers, Kestrel
 - **Data access:** ADO.NET (`Microsoft.Data.SqlClient`) + T-SQL stored procedures (no ORM)
 - **Database:** SQL Server Express (`PhonebookDb`), DB-level `OFFSET / FETCH NEXT` pagination
-- **Frontend:** Vue 3 + Vite SPA (`fetch`, client-side validation), built into `wwwroot`
-- **OOP design:** `Contact`, `PagedResult<T>`, `IContactRepository`, `ContactRepository`, `ContactsController`
+- **Frontend:** Vue 3 + Vite SPA (`fetch`, client-side validation, login / create-account screen), built into `wwwroot`
+- **Auth:** JWT Bearer (`dbo.Users`, PBKDF2-HMAC-SHA256 password hashing, login + registration)
+- **OOP design:** `Contact`, `PagedResult<T>`, `IContactRepository`, `ContactRepository`, `ContactsController`, `IAuthRepository`, `AuthRepository`, `AuthController`, `TokenService`
 
 ## Getting started
 

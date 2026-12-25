@@ -7,19 +7,20 @@ This document covers installation, `appsettings` configuration, SQL Server Expre
 A single ASP.NET Core 8 process hosts both layers:
 
 ```text
-Browser (Vue 3 SPA from wwwroot)
-   │  same-origin fetch('/api/contacts?...')
+Browser (Vue 3 SPA from wwwroot; login / create account screen)
+   │  same-origin fetch('/api/auth/*', '/api/contacts?...') + Bearer JWT
    ▼
-ASP.NET Core 8 / Kestrel  (Controllers → IContactRepository)
+ASP.NET Core 8 / Kestrel  (JWT auth → Controllers → IContactRepository / IAuthRepository)
    │  Microsoft.Data.SqlClient, typed SqlParameter, stored procedures only
    ▼
-SQL Server Express  (PhonebookDb.dbo.Contacts + 6 stored procedures)
+SQL Server Express  (PhonebookDb.dbo.Users + dbo.Contacts + stored procedures)
 ```
 
 - **No ORM:** no Entity Framework Core, Dapper, or micro-ORM.
 - **No server-side view engine:** no Razor (`.cshtml`), Blazor, or jQuery.
 - **True server-side pagination:** `OFFSET / FETCH NEXT` executes inside SQL Server; only the current page is returned to the web server.
-- **OOP layers:** `Models/Contact.cs` (entity + DataAnnotations), `Models/PagedResult.cs` (generic page container), `Data/IContactRepository.cs` (contract), `Data/ContactRepository.cs` (ADO.NET implementation), `Controllers/ContactsController.cs` (thin JSON HTTP layer).
+- **Login auth:** JWT Bearer tokens; passwords hashed with PBKDF2-HMAC-SHA256 + unique salt; `dbo.Users` accessed via ADO.NET stored procedures; all `/api/contacts` endpoints require `[Authorize]`.
+- **OOP layers:** `Models/Contact.cs` (entity + DataAnnotations), `Models/PagedResult.cs` (generic page container), `Data/IContactRepository.cs` / `Data/ContactRepository.cs`, `Data/IAuthRepository.cs` / `Data/AuthRepository.cs`, `Services/TokenService.cs`, `Controllers/ContactsController.cs`, `Controllers/AuthController.cs`.
 
 ## 2. Prerequisites & Installation
 
@@ -42,7 +43,7 @@ On Windows 11, install the [.NET 8 SDK](https://dotnet.microsoft.com/download/do
    ```
    Or open `sql/PhonebookDatabase.sql` in SQL Server Management Studio and click **Execute**.
 
-   The script is idempotent: it creates `PhonebookDb` if missing, creates `dbo.Contacts` with `Id`, `Name`, `PhoneNumber` (unique), `Email`, `Address`, `CreatedAt`, adds supporting indexes, and (re)creates these stored procedures:
+   The script is idempotent: it creates `PhonebookDb` if missing, creates `dbo.Contacts` with `Id`, `Name`, `PhoneNumber` (unique), `Email`, `Address`, `CreatedAt`, creates `dbo.Users` for login auth, adds supporting indexes, seeds the default admin user, and (re)creates these stored procedures:
 
    | Stored Procedure | Purpose |
    | --- | --- |
@@ -52,6 +53,8 @@ On Windows 11, install the [.NET 8 SDK](https://dotnet.microsoft.com/download/do
    | `sp_UpdateContact` | Update by `@Id`, return `@@ROWCOUNT` as `AffectedRows` |
    | `sp_DeleteContact` | Delete by `@Id`, return `@@ROWCOUNT` as `AffectedRows` |
    | `sp_ContactPhoneNumberExists` | Optional lightweight uniqueness check used by the Vue form |
+   | `sp_GetUserByUsername` | Fetch a user row for credential verification |
+   | `sp_CreateUser` | Insert a new user and return `@NewId OUTPUT` |
 
 3. Verify the database:
    ```sql
@@ -95,7 +98,29 @@ Common alternatives:
 
 `TrustServerCertificate=True` avoids local self-signed certificate errors; remove it in environments with a trusted CA.
 
-## 5. Vue Build & Dev Steps
+### JWT settings (`Jwt` section)
+
+| Key | Purpose |
+| --- | --- |
+| `Key` | Symmetric signing key for HS256 JWTs (use a long random value in real deployments) |
+| `Issuer` / `Audience` | Token issuer and audience validated on every request |
+| `ExpiryMinutes` | Token lifetime (default `480` = 8 hours) |
+
+## 5. Login & Registration (JWT Auth)
+
+The SQL script seeds a default user **`admin` / `Admin@123`** (PBKDF2-HMAC-SHA256 hash + salt, never plain text). On first load, the Vue SPA checks `localStorage` for an existing JWT via `GET /api/auth/me`; otherwise it shows the **Sign in / Create account** screen.
+
+| Method | Endpoint | Auth | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/login` | Public | Verify credentials, return `{ token, username, displayName, expiresAtUtc }` |
+| `POST` | `/api/auth/register` | Public | Create a new user (unique username, display name, password ≥ 6 chars), return JWT and sign in |
+| `GET` | `/api/auth/me` | Bearer | Validate token / restore session |
+
+All `/api/contacts*` endpoints carry `[Authorize]`; requests without a valid `Authorization: Bearer <token>` receive JSON `401`. On `401` the Vue client clears the stored token and shows the login screen again.
+
+> Important: run the app through `dotnet run` (Kestrel) — a static file server (e.g. `python -m http.server` or a static-hosting tunnel) can only serve `wwwroot` and will return `501 Unsupported method ('POST')` for `/api/auth/login` and `/api/auth/register`.
+
+## 6. Vue Build & Dev Steps
 
 From `phonebook-dotnet8-vue-sqlserver/client`:
 
@@ -123,7 +148,7 @@ Frontend structure:
 - `src/components/SearchBox.vue` — search submit/clear.
 - `src/components/PaginationControls.vue` — driven by `totalCount`, `currentPage`, `pageSize`, `totalPages`.
 
-## 6. Restore, Build, and Run the Full Application
+## 7. Restore, Build, and Run the Full Application
 
 ```bat
 cd phonebook-dotnet8-vue-sqlserver\PhonebookApp.Api
@@ -147,7 +172,7 @@ Typical workflow:
 4. Edit an existing contact → `PUT /api/contacts/{id}`; duplicate phone returns `409 Conflict`.
 5. Delete a contact → `DELETE /api/contacts/{id}`; if the last row on a page is removed, the UI steps back one page.
 
-## 7. API Contract & Sample Responses
+## 8. API Contract & Sample Responses
 
 ### `GET /api/contacts?pageNumber=1&pageSize=10&searchTerm=`
 
@@ -170,15 +195,16 @@ Typical workflow:
 }
 ```
 
-`pageNumber` is clamped to `>= 1` and `pageSize` to `1..100` in both the controller and `ContactRepository`. `totalPages` is at least 1 so the UI can display "Page 1 of 1" for an empty phonebook.
+`pageNumber` is clamped to `>= 1` and `pageSize` to `1..100` in both the controller and `ContactRepository`. `totalPages` is at least 1 so the UI can display "Page 1 of 1" for an empty phonebook. All `/api/contacts` endpoints require `Authorization: Bearer <token>` from `POST /api/auth/login` or `POST /api/auth/register`.
 
 ### Validation & error responses
 
 - `400 Bad Request` (DataAnnotations): `{ "message": "Validation failed.", "errors": ["Name is required."] }`
+- `401 Unauthorized`: `{ "message": "Authentication required. Please log in." }`
 - `404 Not Found`: `{ "message": "Contact with Id 99 was not found." }`
-- `409 Conflict` (unique phone): `{ "message": "A contact with phone number '+1-555-0101' already exists." }`
+- `409 Conflict` (unique phone / username): `{ "message": "A contact with phone number '+1-555-0101' already exists." }`
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 | Problem | Fix |
 | --- | --- |
@@ -189,9 +215,12 @@ Typical workflow:
 | CORS error on `http://localhost:5173` | Ensure `dotnet run` is using the `Development` environment and the API is listening on `http://localhost:5117`. |
 | `409 Conflict` on save | Phone number is already taken; the Vue form also checks `/api/contacts/exists` before submitting. |
 | ASP.NET Core 8 build fails | Confirm `dotnet --version` reports 8.x; the project targets `net8.0`. |
+| `501 Unsupported method ('POST')` on login/register | The page is being served by a static file server (e.g. `python -m http.server` or a static Cloudflare tunnel). Run the app via `dotnet run` (Kestrel) so `/api/auth/*` is served. |
+| `401 Unauthorized` after signing in | Token expired or missing `Authorization` header; sign in again. Verify `Jwt:Key`, `Issuer`, and `Audience` match in `appsettings*.json`. |
 
-## 9. Security Notes
+## 10. Security Notes
 
 - Every stored procedure call uses typed `SqlParameter` objects — no SQL string concatenation, so user input (including `searchTerm`) cannot inject SQL.
 - Connections and commands are created with `await using` so pooled connections are always returned promptly.
 - `sp_InsertContact` / `sp_UpdateContact` rely on `UQ_Contacts_PhoneNumber`; SQL unique-violation errors (2627/2601) are translated into `DuplicatePhoneNumberException` and surfaced as `409 Conflict`.
+- Passwords are stored as PBKDF2-HMAC-SHA256 (100,000 iterations, 16-byte random salt, 32-byte hash) and compared with `CryptographicOperations.FixedTimeEquals`; JWTs are signed with HS256 using `Jwt:Key` and expire after `Jwt:ExpiryMinutes`. Change the default `Jwt:Key` and seeded `admin` password before any real deployment.

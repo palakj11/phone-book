@@ -49,12 +49,18 @@ Prerequisites: **.NET 8 SDK**, **Node.js 18+ / npm**, **SQL Server Express** (e.
    ```bat
    sqlcmd -S .\SQLEXPRESS -E -i sql\PhonebookDatabase.sql
    ```
-   Or open `sql/PhonebookDatabase.sql` in SSMS and press **Execute**.
+   Or open `sql/PhonebookDatabase.sql` in SSMS and press **Execute**. This also creates `dbo.Users` and seeds the default login (`admin` / `Admin@123`).
 
-2. **Configure the connection string** in `PhonebookApp.Api/appsettings.json` (and `appsettings.Development.json` if using Development), e.g.:
+2. **Configure the connection string and JWT settings** in `PhonebookApp.Api/appsettings.json` (and `appsettings.Development.json` if using Development), e.g.:
    ```json
    "ConnectionStrings": {
      "DefaultConnection": "Data Source=.\\SQLEXPRESS;Initial Catalog=PhonebookDb;Integrated Security=True;TrustServerCertificate=True;MultipleActiveResultSets=True"
+   },
+   "Jwt": {
+     "Key": "PhonebookApp-Dev-Only-ChangeMe-Use-Long-Random-Secret-32+",
+     "Issuer": "PhonebookApp",
+     "Audience": "PhonebookApp.Client",
+     "ExpiryMinutes": 480
    }
    ```
 
@@ -73,7 +79,7 @@ Prerequisites: **.NET 8 SDK**, **Node.js 18+ / npm**, **SQL Server Express** (e.
    dotnet build
    dotnet run
    ```
-   Open **http://localhost:5117** — Kestrel serves the Vue SPA and `/api/contacts` from the same origin.
+   Open **http://localhost:5117** — Kestrel serves the Vue SPA and the JSON API from the same origin. Sign in with `admin` / `Admin@123` or click **Create account** to register a new user.
 
 ### Development with Vite hot reload (optional)
 
