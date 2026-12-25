@@ -50,6 +50,57 @@ public sealed class AuthController : ControllerBase
         return Ok(response);
     }
 
+    // POST /api/auth/register
+    [HttpPost("register")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Register([FromBody] RegisterRequest? request)
+    {
+        if (request is null)
+        {
+            return BadRequest(new { message = "Registration payload is required." });
+        }
+
+        List<ValidationResult> validationErrors = new();
+        if (!Validator.TryValidateObject(request, new ValidationContext(request), validationErrors, true))
+        {
+            return BadRequest(new
+            {
+                message = "Validation failed.",
+                errors = validationErrors.Select(e => e.ErrorMessage ?? "Invalid value.").ToArray()
+            });
+        }
+
+        string username = request.Username.Trim();
+        string displayName = request.DisplayName.Trim();
+
+        User? existing = await _authRepository.GetByUsernameAsync(username);
+        if (existing is not null)
+        {
+            return Conflict(new { message = "That username is already taken." });
+        }
+
+        var (hash, salt) = TokenService.HashPassword(request.Password);
+        int newId;
+        try
+        {
+            newId = await _authRepository.CreateUserAsync(username, displayName, hash, salt);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+
+        User created = new()
+        {
+            Id = newId,
+            Username = username,
+            DisplayName = displayName
+        };
+
+        AuthResponse response = _tokenService.CreateToken(created);
+        return Created(string.Empty, response);
+    }
+
     // GET /api/auth/me  (token validation / session restore)
     [HttpGet("me")]
     [Authorize]

@@ -70,6 +70,13 @@ export function login(username, password) {
   })
 }
 
+export function register(displayName, username, password) {
+  return request('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ displayName, username, password }),
+  })
+}
+
 export function fetchMe() {
   return request('/api/auth/me')
 }

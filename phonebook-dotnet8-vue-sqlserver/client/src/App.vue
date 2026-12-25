@@ -9,6 +9,7 @@ import {
   getAuthToken,
   getStoredUser,
   login as apiLogin,
+  register as apiRegister,
   setAuthSession,
   updateContact,
 } from './api/contacts'
@@ -105,6 +106,24 @@ async function handleLogin(credentials) {
     await loadContacts(1)
   } catch (err) {
     authError.value = err.message || 'Login failed.'
+  } finally {
+    authSubmitting.value = false
+  }
+}
+
+async function handleRegister(payload) {
+  authSubmitting.value = true
+  authError.value = ''
+  error.value = ''
+  try {
+    const auth = await apiRegister(payload.displayName, payload.username, payload.password)
+    setAuthSession(auth)
+    authUser.value = { username: auth.username, displayName: auth.displayName }
+    isAuthenticated.value = true
+    notice.value = `Account created. Welcome, ${auth.displayName || auth.username}.`
+    await loadContacts(1)
+  } catch (err) {
+    authError.value = err.message || 'Registration failed.'
   } finally {
     authSubmitting.value = false
   }
@@ -236,6 +255,7 @@ onMounted(() => restoreSession())
       :submitting="authSubmitting"
       :error="authError"
       @login="handleLogin"
+      @register="handleRegister"
     />
 
     <template v-else>

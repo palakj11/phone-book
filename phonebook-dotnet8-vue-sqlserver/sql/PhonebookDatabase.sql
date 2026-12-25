@@ -276,6 +276,37 @@ END
 GO
 
 /* -------------------------------------------------------------------------- */
+/* sp_CreateUser                                                               */
+/* Inserts a new user and returns the generated Id via @NewId OUTPUT.           */
+/* -------------------------------------------------------------------------- */
+IF OBJECT_ID(N'dbo.sp_CreateUser', N'P') IS NOT NULL
+    DROP PROCEDURE dbo.sp_CreateUser;
+GO
+
+CREATE PROCEDURE dbo.sp_CreateUser
+    @Username     NVARCHAR(100),
+    @DisplayName  NVARCHAR(150),
+    @PasswordHash NVARCHAR(256),
+    @PasswordSalt NVARCHAR(128),
+    @NewId        INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    INSERT INTO dbo.Users (Username, DisplayName, PasswordHash, PasswordSalt, CreatedAt)
+    VALUES (
+        LTRIM(RTRIM(@Username)),
+        LTRIM(RTRIM(@DisplayName)),
+        @PasswordHash,
+        @PasswordSalt,
+        GETDATE()
+    );
+
+    SET @NewId = CAST(SCOPE_IDENTITY() AS INT);
+END
+GO
+
+/* -------------------------------------------------------------------------- */
 /* Seed default admin user (username: admin, password: Admin@123)              */
 /* Password is PBKDF2-HMAC-SHA256 (100000 iterations, 32-byte hash) stored as  */
 /* Base64. Change the password after first login in a real deployment.          */

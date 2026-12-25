@@ -48,4 +48,31 @@ public sealed class AuthRepository : IAuthRepository
             CreatedAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt"))
         };
     }
+
+    public async Task<int> CreateUserAsync(string username, string displayName, string passwordHash, string passwordSalt)
+    {
+        try
+        {
+            await using SqlConnection connection = new(_connectionString);
+            await using SqlCommand command = new("dbo.sp_CreateUser", connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+
+            command.Parameters.Add(new SqlParameter("@Username", SqlDbType.NVarChar, 100) { Value = username.Trim() });
+            command.Parameters.Add(new SqlParameter("@DisplayName", SqlDbType.NVarChar, 150) { Value = displayName.Trim() });
+            command.Parameters.Add(new SqlParameter("@PasswordHash", SqlDbType.NVarChar, 256) { Value = passwordHash });
+            command.Parameters.Add(new SqlParameter("@PasswordSalt", SqlDbType.NVarChar, 128) { Value = passwordSalt });
+            SqlParameter newId = new("@NewId", SqlDbType.Int) { Direction = ParameterDirection.Output };
+            command.Parameters.Add(newId);
+
+            await connection.OpenAsync();
+            await command.ExecuteNonQueryAsync();
+            return newId.Value is int id ? id : Convert.ToInt32(newId.Value);
+        }
+        catch (SqlException ex) when (ex.Number is 2627 or 2601)
+        {
+            throw new InvalidOperationException("That username is already taken.");
+        }
+    }
 }

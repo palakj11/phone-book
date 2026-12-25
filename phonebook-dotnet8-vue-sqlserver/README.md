@@ -90,6 +90,7 @@ Open **http://localhost:5173**. Vite proxies `/api` to `http://localhost:5117`, 
 | Method | Endpoint | Auth | Purpose |
 | --- | --- | --- | --- |
 | `POST` | `/api/auth/login` | No | Login with username/password, returns JWT token |
+| `POST` | `/api/auth/register` | No | Create account (returns JWT token) |
 | `GET` | `/api/auth/me` | Bearer | Validate token / restore session |
 | `GET` | `/api/contacts?pageNumber=1&pageSize=10&searchTerm=` | Bearer | Paginated, searchable contacts (`PagedResult` JSON) |
 | `GET` | `/api/contacts/exists?phoneNumber=...&excludeId=` | Bearer | Optional unique-phone check used by the form |

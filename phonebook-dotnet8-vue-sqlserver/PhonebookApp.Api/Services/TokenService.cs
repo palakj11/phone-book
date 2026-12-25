@@ -55,7 +55,19 @@ public sealed class TokenService : ITokenService
         };
     }
 
-    // PBKDF2-HMAC-SHA256 password verification (matches seeded admin hash).
+    // PBKDF2-HMAC-SHA256 password hashing/verification (matches seeded admin hash).
+    public static (string HashBase64, string SaltBase64) HashPassword(string password)
+    {
+        byte[] salt = RandomNumberGenerator.GetBytes(16);
+        byte[] hash = Rfc2898DeriveBytes.Pbkdf2(
+            password,
+            salt,
+            iterations: 100_000,
+            hashAlgorithm: HashAlgorithmName.SHA256,
+            outputLength: 32);
+        return (Convert.ToBase64String(hash), Convert.ToBase64String(salt));
+    }
+
     public static bool VerifyPassword(string password, string storedHashBase64, string storedSaltBase64)
     {
         byte[] salt = Convert.FromBase64String(storedSaltBase64);
