@@ -230,6 +230,69 @@ END
 GO
 
 /* -------------------------------------------------------------------------- */
+/* Users (login auth)                                                          */
+/* -------------------------------------------------------------------------- */
+IF OBJECT_ID(N'dbo.Users', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Users
+    (
+        Id           INT            IDENTITY(1,1) NOT NULL CONSTRAINT PK_Users PRIMARY KEY,
+        Username     NVARCHAR(100)  NOT NULL,
+        DisplayName  NVARCHAR(150)  NOT NULL,
+        PasswordHash NVARCHAR(256)  NOT NULL,
+        PasswordSalt NVARCHAR(128)  NOT NULL,
+        CreatedAt    DATETIME       NOT NULL CONSTRAINT DF_Users_CreatedAt DEFAULT (GETDATE())
+    );
+
+    ALTER TABLE dbo.Users
+        ADD CONSTRAINT UQ_Users_Username UNIQUE (Username);
+END
+GO
+
+/* -------------------------------------------------------------------------- */
+/* sp_GetUserByUsername                                                        */
+/* Returns a single user row for credential verification (ADO.NET side).        */
+/* -------------------------------------------------------------------------- */
+IF OBJECT_ID(N'dbo.sp_GetUserByUsername', N'P') IS NOT NULL
+    DROP PROCEDURE dbo.sp_GetUserByUsername;
+GO
+
+CREATE PROCEDURE dbo.sp_GetUserByUsername
+    @Username NVARCHAR(100)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT TOP (1)
+        Id,
+        Username,
+        DisplayName,
+        PasswordHash,
+        PasswordSalt,
+        CreatedAt
+    FROM dbo.Users
+    WHERE Username = LTRIM(RTRIM(@Username));
+END
+GO
+
+/* -------------------------------------------------------------------------- */
+/* Seed default admin user (username: admin, password: Admin@123)              */
+/* Password is PBKDF2-HMAC-SHA256 (100000 iterations, 32-byte hash) stored as  */
+/* Base64. Change the password after first login in a real deployment.          */
+/* -------------------------------------------------------------------------- */
+IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Username = N'admin')
+BEGIN
+    INSERT INTO dbo.Users (Username, DisplayName, PasswordHash, PasswordSalt)
+    VALUES (
+        N'admin',
+        N'Administrator',
+        N'NODn2XO6nX7F5/xEM0oJ020W+RM6SQOiNVho6HpBvdE=',
+        N'6DlZ+a1JJMNkPo+cvu9SFg=='
+    );
+END
+GO
+
+/* -------------------------------------------------------------------------- */
 /* Optional sample data for manual testing (uncomment to use)                  */
 /* -------------------------------------------------------------------------- */
 /*
@@ -242,5 +305,5 @@ VALUES
 GO
 */
 
-PRINT 'PhonebookDb schema and stored procedures are ready for .NET 8 ADO.NET access.';
+PRINT 'PhonebookDb schema and stored procedures are ready for .NET 8 ADO.NET access (including login auth).';
 GO

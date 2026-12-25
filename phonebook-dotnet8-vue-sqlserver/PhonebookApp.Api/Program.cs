@@ -1,20 +1,70 @@
-using PhonebookApp.Api.Data;
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.Tokens;
+using PhonebookApp.Api.Data;
+using PhonebookApp.Api.Services;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 // Controllers return JSON only; all UI is served by the Vue SPA.
 builder.Services.AddControllers();
 
-// Validation is performed explicitly in the controller so clients always receive
+// Validation is performed explicitly in controllers so clients always receive
 // the same JSON error shape instead of ProblemDetails from the automatic filter.
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
     options.SuppressModelStateInvalidFilter = true;
 });
 
-// OOP separation: the controller depends on the repository contract, not ADO.NET.
+// OOP separation: controllers depend on contracts, not ADO.NET.
 builder.Services.AddScoped<IContactRepository, ContactRepository>();
+builder.Services.AddScoped<IAuthRepository, AuthRepository>();
+builder.Services.AddScoped<ITokenService, TokenService>();
+
+// JWT Bearer authentication (login auth for the phonebook).
+string jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("Jwt:Key is missing from configuration.");
+string jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "PhonebookApp";
+string jwtAudience = builder.Configuration["Jwt:Audience"] ?? "PhonebookApp.Client";
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtIssuer,
+            ValidAudience = jwtAudience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
+
+        // Return JSON (not empty 401/403 bodies) for API clients.
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                if (context.Response.HasStarted) return;
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                context.Response.ContentType = "application/json";
+                await context.Response.WriteAsJsonAsync(new { message = "Authentication required. Please log in." });
+            },
+            OnForbidden = async context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                context.Response.ContentType = "application/json";
+                await context.Response.WriteAsJsonAsync(new { message = "You do not have access to this resource." });
+            }
+        };
+    });
+
+builder.Services.AddAuthorization();
 
 const string VueDevCorsPolicy = "VueDevCors";
 if (builder.Environment.IsDevelopment())
@@ -35,10 +85,13 @@ WebApplication app = builder.Build();
 app.UseStaticFiles();
 app.UseRouting();
 
-if (builder.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment())
 {
     app.UseCors(VueDevCorsPolicy);
 }
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 

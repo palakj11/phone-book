@@ -6,11 +6,11 @@ A clean monolithic phonebook: classic CRUD plus true database-level pagination, 
 
 | Layer | Technology |
 | --- | --- |
-| Runtime / API | .NET 8 (`net8.0`), ASP.NET Core Web API controllers returning JSON, Kestrel |
+| Runtime / API | .NET 8 (`net8.0`), ASP.NET Core Web API controllers returning JSON, JWT Bearer auth, Kestrel |
 | Database | SQL Server Express (`PhonebookDb`) |
 | Data access | ADO.NET (`Microsoft.Data.SqlClient`) + stored procedures with `OFFSET / FETCH NEXT` — no EF Core / Dapper |
 | OOP design | `Contact`, `PagedResult<T>`, `IContactRepository`, `ContactRepository`, `ContactsController` |
-| UI | Vue 3 + Vite SPA (`client/`), native `fetch`, client-side validation |
+| UI | Vue 3 + Vite SPA (`client/`), native `fetch`, client-side validation, login screen |
 | Hosting | `wwwroot` static files + SPA fallback to `index.html` in `Program.cs` |
 
 ## Folder Layout
@@ -87,14 +87,18 @@ Open **http://localhost:5173**. Vite proxies `/api` to `http://localhost:5117`, 
 
 ## REST API
 
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/contacts?pageNumber=1&pageSize=10&searchTerm=` | Paginated, searchable contacts (`PagedResult` JSON) |
-| `GET` | `/api/contacts/exists?phoneNumber=...&excludeId=` | Optional unique-phone check used by the form |
-| `GET` | `/api/contacts/{id}` | Get one contact |
-| `POST` | `/api/contacts` | Create contact (returns `201 Created`) |
-| `PUT` | `/api/contacts/{id}` | Update contact |
-| `DELETE` | `/api/contacts/{id}` | Delete contact |
+| Method | Endpoint | Auth | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/login` | No | Login with username/password, returns JWT token |
+| `GET` | `/api/auth/me` | Bearer | Validate token / restore session |
+| `GET` | `/api/contacts?pageNumber=1&pageSize=10&searchTerm=` | Bearer | Paginated, searchable contacts (`PagedResult` JSON) |
+| `GET` | `/api/contacts/exists?phoneNumber=...&excludeId=` | Bearer | Optional unique-phone check used by the form |
+| `GET` | `/api/contacts/{id}` | Bearer | Get one contact |
+| `POST` | `/api/contacts` | Create (Bearer) | Create contact (returns `201 Created`) |
+| `PUT` | `/api/contacts/{id}` | Bearer | Update contact |
+| `DELETE` | `/api/contacts/{id}` | Bearer | Delete contact |
+
+Default demo login (seeded by `sql/PhonebookDatabase.sql`): **`admin` / `Admin@123`** (change `Jwt:Key` and the password for real use).
 
 Validation errors return `400` with `{ "message": "Validation failed.", "errors": [...] }`; duplicate phone numbers return `409 Conflict`.
 

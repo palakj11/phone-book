@@ -1,12 +1,30 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { createContact, deleteContact, fetchContacts, updateContact } from './api/contacts'
+import {
+  clearAuthSession,
+  createContact,
+  deleteContact,
+  fetchContacts,
+  fetchMe,
+  getAuthToken,
+  getStoredUser,
+  login as apiLogin,
+  setAuthSession,
+  updateContact,
+} from './api/contacts'
 import ContactForm from './components/ContactForm.vue'
 import ContactList from './components/ContactList.vue'
+import LoginForm from './components/LoginForm.vue'
 import PaginationControls from './components/PaginationControls.vue'
 import SearchBox from './components/SearchBox.vue'
 
 const pageSize = 10
+
+const authUser = ref(getStoredUser())
+const isAuthenticated = ref(false)
+const authChecking = ref(true)
+const authError = ref('')
+const authSubmitting = ref(false)
 
 const contacts = ref([])
 const searchInput = ref('')
@@ -34,10 +52,79 @@ async function loadContacts(pageNumber = 1) {
     currentPage.value = result.currentPage || 1
     totalPages.value = result.totalPages || 1
   } catch (err) {
+    if (err.status === 401) {
+      handleSessionExpired()
+      return
+    }
     error.value = err.message || 'Failed to load contacts.'
   } finally {
     loading.value = false
   }
+}
+
+function handleSessionExpired() {
+  isAuthenticated.value = false
+  authUser.value = null
+  clearAuthSession()
+  contacts.value = []
+  showForm.value = false
+  notice.value = ''
+  error.value = 'Your session expired. Please sign in again.'
+}
+
+async function restoreSession() {
+  const token = getAuthToken()
+  if (!token) {
+    authChecking.value = false
+    return
+  }
+  try {
+    const me = await fetchMe()
+    authUser.value = { username: me.username, displayName: me.displayName }
+    isAuthenticated.value = true
+    await loadContacts(1)
+  } catch {
+    clearAuthSession()
+    authUser.value = null
+    isAuthenticated.value = false
+  } finally {
+    authChecking.value = false
+  }
+}
+
+async function handleLogin(credentials) {
+  authSubmitting.value = true
+  authError.value = ''
+  error.value = ''
+  try {
+    const auth = await apiLogin(credentials.username, credentials.password)
+    setAuthSession(auth)
+    authUser.value = { username: auth.username, displayName: auth.displayName }
+    isAuthenticated.value = true
+    notice.value = `Welcome, ${auth.displayName || auth.username}.`
+    await loadContacts(1)
+  } catch (err) {
+    authError.value = err.message || 'Login failed.'
+  } finally {
+    authSubmitting.value = false
+  }
+}
+
+function logout() {
+  clearAuthSession()
+  authUser.value = null
+  isAuthenticated.value = false
+  contacts.value = []
+  showForm.value = false
+  editingContact.value = null
+  searchInput.value = ''
+  appliedSearch.value = ''
+  currentPage.value = 1
+  totalCount.value = 0
+  totalPages.value = 1
+  error.value = ''
+  notice.value = 'You have been signed out.'
+  authError.value = ''
 }
 
 function applySearch() {
@@ -83,6 +170,10 @@ async function saveContact(payload) {
     notice.value = isEdit ? 'Contact updated.' : 'Contact added.'
     await loadContacts(currentPage.value)
   } catch (err) {
+    if (err.status === 401) {
+      handleSessionExpired()
+      return
+    }
     error.value = err.message || 'Failed to save contact.'
   } finally {
     saving.value = false
@@ -104,13 +195,17 @@ async function removeContact(contact) {
         : currentPage.value
     await loadContacts(targetPage)
   } catch (err) {
+    if (err.status === 401) {
+      handleSessionExpired()
+      return
+    }
     error.value = err.message || 'Failed to delete contact.'
   } finally {
     busyId.value = null
   }
 }
 
-onMounted(() => loadContacts(1))
+onMounted(() => restoreSession())
 </script>
 
 <template>
@@ -120,44 +215,63 @@ onMounted(() => loadContacts(1))
         <h1>Phonebook</h1>
         <p>ASP.NET Core 8 · ADO.NET stored procedures · Vue 3 SPA</p>
       </div>
-      <button class="btn-primary" type="button" @click="openCreate">+ Add contact</button>
+      <div class="header-actions">
+        <template v-if="isAuthenticated">
+          <span class="user-badge" :title="authUser?.username">
+            Signed in as <strong>{{ authUser?.displayName || authUser?.username }}</strong>
+          </span>
+          <button class="btn-secondary" type="button" @click="logout">Sign out</button>
+          <button class="btn-primary" type="button" @click="openCreate">+ Add contact</button>
+        </template>
+      </div>
     </header>
 
     <div v-if="error" class="banner banner-error" role="alert">{{ error }}</div>
     <div v-if="notice" class="banner banner-success" role="status">{{ notice }}</div>
 
-    <ContactForm
-      v-if="showForm"
-      :contact="editingContact"
-      :submitting="saving"
-      @save="saveContact"
-      @cancel="cancelForm"
+    <div v-if="authChecking" class="card muted-state">Checking session…</div>
+
+    <LoginForm
+      v-else-if="!isAuthenticated"
+      :submitting="authSubmitting"
+      :error="authError"
+      @login="handleLogin"
     />
 
-    <div class="toolbar">
-      <SearchBox
-        v-model="searchInput"
-        :busy="loading"
-        @search="applySearch"
-        @clear="clearSearch"
+    <template v-else>
+      <ContactForm
+        v-if="showForm"
+        :contact="editingContact"
+        :submitting="saving"
+        @save="saveContact"
+        @cancel="cancelForm"
       />
-    </div>
 
-    <ContactList
-      :contacts="contacts"
-      :loading="loading"
-      :busy-id="busyId"
-      @edit="openEdit"
-      @delete="removeContact"
-    />
+      <div class="toolbar">
+        <SearchBox
+          v-model="searchInput"
+          :busy="loading"
+          @search="applySearch"
+          @clear="clearSearch"
+        />
+      </div>
 
-    <PaginationControls
-      :current-page="currentPage"
-      :total-pages="totalPages"
-      :total-count="totalCount"
-      :page-size="pageSize"
-      @change="loadContacts"
-    />
+      <ContactList
+        :contacts="contacts"
+        :loading="loading"
+        :busy-id="busyId"
+        @edit="openEdit"
+        @delete="removeContact"
+      />
+
+      <PaginationControls
+        :current-page="currentPage"
+        :total-pages="totalPages"
+        :total-count="totalCount"
+        :page-size="pageSize"
+        @change="loadContacts"
+      />
+    </template>
   </main>
 </template>
 
@@ -188,8 +302,29 @@ h1 {
   font-size: 0.9rem;
 }
 
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.user-badge {
+  font-size: 0.88rem;
+  color: #4b5563;
+  background: #f3f4f6;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.5rem;
+}
+
 .toolbar {
   display: flex;
   margin-bottom: 1rem;
+}
+
+.muted-state {
+  color: #6b7280;
+  text-align: center;
+  padding: 2rem;
 }
 </style>

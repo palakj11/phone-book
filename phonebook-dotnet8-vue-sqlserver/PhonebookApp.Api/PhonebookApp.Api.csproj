@@ -11,6 +11,7 @@
   <!-- ADO.NET provider for SQL Server (no ORM: no EF Core, no Dapper). -->
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.11" />
   </ItemGroup>
 
 </Project>

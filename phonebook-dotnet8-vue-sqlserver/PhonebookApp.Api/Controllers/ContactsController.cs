@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PhonebookApp.Api.Data;
 using PhonebookApp.Api.Exceptions;
@@ -8,10 +9,11 @@ namespace PhonebookApp.Api.Controllers;
 
 /// <summary>
 /// Thin JSON API layer: validates input, delegates persistence to IContactRepository,
-/// and maps results to HTTP status codes.
+/// and maps results to HTTP status codes. Requires JWT login auth.
 /// </summary>
 [ApiController]
 [Route("api/contacts")]
+[Authorize]
 public sealed class ContactsController : ControllerBase
 {
     private const int DefaultPageSize = 10;
